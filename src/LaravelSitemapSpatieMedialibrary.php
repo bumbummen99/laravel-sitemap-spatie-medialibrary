@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace SkyRaptor\LaravelSitemapSpatieMedialibrary;
 
 use Illuminate\Database\Eloquent\Model;
-use SkyRaptor\LaravelSitemap\Services\SitemapDependencies;
+use SkyRaptor\LaravelSitemap\Services\LaravelSitemap;
 use SkyRaptor\LaravelSitemapSpatieMedialibrary\Support\MediaOwners;
 
 class LaravelSitemapSpatieMedialibrary
 {
-    public function __construct(private readonly SitemapDependencies $dependencies) {}
+    public function __construct(private readonly LaravelSitemap $sitemap) {}
 
     public function mediaChanged(int|string $key): void
     {
@@ -23,6 +23,6 @@ class LaravelSitemapSpatieMedialibrary
      */
     public function ownerMediaChanged(string $owner, array $keys): void
     {
-        $this->dependencies->recordRelatedChanges($owner, $keys);
+        $this->sitemap->relatedChanged($owner, $keys);
     }
 }

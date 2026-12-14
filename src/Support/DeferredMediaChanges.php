@@ -6,7 +6,7 @@ namespace SkyRaptor\LaravelSitemapSpatieMedialibrary\Support;
 
 use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
-use SkyRaptor\LaravelSitemap\Services\SitemapDependencies;
+use SkyRaptor\LaravelSitemap\Services\LaravelSitemap;
 
 use function Illuminate\Support\defer;
 
@@ -21,7 +21,7 @@ class DeferredMediaChanges
 
     private bool $scheduled = false;
 
-    public function __construct(private readonly SitemapDependencies $dependencies) {}
+    public function __construct(private readonly LaravelSitemap $sitemap) {}
 
     /** @param  class-string<Model>  $owner */
     public function add(string $owner, int|string $ownerKey, Connection $connection): void
@@ -62,11 +62,11 @@ class DeferredMediaChanges
         $this->scheduled = false;
 
         foreach ($media as $owner => $keys) {
-            $this->dependencies->recordRelatedChanges($owner, array_values($keys));
+            $this->sitemap->relatedChanged($owner, array_values($keys));
         }
 
         foreach ($owners as $owner => $keys) {
-            $this->dependencies->recordRelatedUserChanges($owner, array_values(array_diff_key($keys, $media[$owner] ?? [])));
+            $this->sitemap->relatedDependentsChanged($owner, array_values(array_diff_key($keys, $media[$owner] ?? [])));
         }
     }
 }
