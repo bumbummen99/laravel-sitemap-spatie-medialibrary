@@ -25,13 +25,12 @@ composer require skyraptor/laravel-sitemap-spatie-medialibrary
 
 ```bash
 composer config repositories.laravel-sitemap-spatie-medialibrary vcs https://github.com/bumbummen99/laravel-sitemap-spatie-medialibrary
-composer require skyraptor/laravel-sitemap-spatie-medialibrary:dev-master \
-    skyraptor/laravel-sitemap:dev-feat/spatie-settings-companion
+composer require skyraptor/laravel-sitemap-spatie-medialibrary:dev-master
 ```
 
 </details>
 
-The package requires PHP 8.3+, Laravel 12 or 13, and Spatie Media Library 11.21 or newer in the 11.x series. Composer auto-discovers the service provider. Follow the Laravel Sitemap and Spatie Media Library setup guides for their database tables; this companion has no migrations of its own.
+The package requires PHP 8.3+, Laravel 12 or 13, Laravel Sitemap `^0.2.0`, and Spatie Media Library 11.21 or newer in the 11.x series. Composer auto-discovers the service provider. Follow the Laravel Sitemap and Spatie Media Library setup guides for their database tables; this companion has no migrations of its own.
 
 ### Publishing the Configuration File
 

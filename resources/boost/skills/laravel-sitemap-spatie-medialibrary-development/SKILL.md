@@ -24,7 +24,7 @@ Use this skill when a Laravel application needs to integrate the Laravel Sitemap
 
 ### 2. Apply the package's public API
 
-- follow the README's installation instructions
+- follow the README's installation instructions; this companion requires Laravel Sitemap `^0.2.0`
 - set up Laravel Sitemap and Spatie Media Library as documented by those packages
 - publish config using `laravel-sitemap-spatie-medialibrary-config`; this is the only resource tag (also grouped under `laravel-sitemap-spatie-medialibrary`)
 - set `laravel-sitemap-spatie-medialibrary.media_owner` to the media owner model, list of owner models, or `null` to disable tracking

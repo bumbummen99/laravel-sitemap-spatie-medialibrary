@@ -57,6 +57,3 @@ DB_HOST=127.0.0.1 DB_PORT=5432 DB_DATABASE=sitemap_media_test DB_USERNAME=postgr
 
 Use a disposable database: these commands drop all tables before each test.
 Never point them at application or shared development data.
-
-The Composer feature-branch dependency is temporary. Replace it with a compatible core release
-constraint and remove the VCS repository entry after core is released.
