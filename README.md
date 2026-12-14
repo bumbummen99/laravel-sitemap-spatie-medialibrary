@@ -1,89 +1,125 @@
-<div align="center">
-    <h1>Laravel Sitemap Spatie Medialibrary</h1>
-</div>
+# Laravel Sitemap Spatie Media Library
 
-<p align="center">
-    <a href="https://packagist.org/packages/skyraptor/laravel-sitemap-spatie-medialibrary"><img src="https://img.shields.io/packagist/v/skyraptor/laravel-sitemap-spatie-medialibrary.svg?style=flat-square" alt="Packagist"></a>
-    <a href="https://packagist.org/packages/skyraptor/laravel-sitemap-spatie-medialibrary"><img src="https://img.shields.io/packagist/php-v/skyraptor/laravel-sitemap-spatie-medialibrary.svg?style=flat-square" alt="PHP from Packagist"></a>
-    <a href="https://packagist.org/packages/skyraptor/laravel-sitemap-spatie-medialibrary"><img src="https://badge.laravel.cloud/badge/skyraptor/laravel-sitemap-spatie-medialibrary?style=flat" alt="Laravel versions"></a>
-    <a href="https://github.com/skyraptor/laravel-sitemap-spatie-medialibrary/actions"><img alt="GitHub Workflow Status (master)" src="https://img.shields.io/github/actions/workflow/status/skyraptor/laravel-sitemap-spatie-medialibrary/tests.yml?branch=master&label=Tests&style=flat-square"></a>
-    <a href="https://packagist.org/packages/skyraptor/laravel-sitemap-spatie-medialibrary"><img src="https://img.shields.io/packagist/dt/skyraptor/laravel-sitemap-spatie-medialibrary.svg?style=flat-square" alt="Total Downloads"></a>
-</p>
-
-Spatie Medialibrary Integration for Laravel Sitemap
+Spatie Media Library change tracking for `skyraptor/laravel-sitemap`.
+Requires PHP 8.3+, Laravel 12/13 and Spatie Media Library 11.21+.
 
 ## Installation
 
-You can install the package via Composer:
-
 ```bash
 composer require skyraptor/laravel-sitemap-spatie-medialibrary
+php artisan vendor:publish --tag=laravel-sitemap-spatie-medialibrary-config
 ```
 
-You may publish all of the package's resources at once:
+The provider is auto-discovered. This package adds no migrations, routes, views or commands.
+Install and migrate Laravel Sitemap and Spatie Media Library according to their own guides.
 
-```bash
-php artisan vendor:publish --tag="laravel-sitemap-spatie-medialibrary"
+During extraction development this package requires core's `dev-feat/spatie-settings-companion`
+branch. Applications must configure the core VCS repository in their own root Composer manifest
+if that branch is not available on Packagist; dependency repositories are not inherited:
+
+```json
+{
+    "repositories": [
+        {"type": "vcs", "url": "https://github.com/bumbummen99/laravel-sitemap"}
+    ],
+    "require": {
+        "skyraptor/laravel-sitemap": "dev-feat/spatie-settings-companion"
+    }
+}
 ```
 
-Or, you may publish each resource individually:
+## Track owners
 
-### Publishing the Configuration File
+Set `media_owner` in `config/laravel-sitemap-spatie-medialibrary.php` to the model owning
+the media, a list of owner models, or `null` to disable automatic tracking:
 
-```bash
-php artisan vendor:publish --tag="laravel-sitemap-spatie-medialibrary-config"
+```php
+return [
+    'media_owner' => [App\Models\Post::class, App\Models\Project::class],
+];
 ```
 
-### Publishing and Running the Migrations
+Entries using core's `EloquentModelChanges([Post::class])` with the `updated` event
+re-render only the affected owner's URLs. The companion listens to media creates,
+updates, deletes, added files, completed conversions, responsive images, and owner updates
+and deletions. Moving media refreshes both old and new owners. Morph-map aliases and custom
+Spatie media models are supported.
 
-```bash
-php artisan vendor:publish --tag="laravel-sitemap-spatie-medialibrary-migrations"
-php artisan migrate
+Committed keys are deduplicated using Laravel's deferred callbacks at the end of the request,
+Artisan command or queue attempt. Rolled-back changes are not recorded. This is best-effort
+post-commit tracking, not an atomic outbox: process failure before deferred work runs can lose
+a notification, and recovery cannot reconstruct changes never recorded. Sitemap tables and
+generation use Laravel's default database connection; filesystem writes are not transactional.
+
+Set `relatedUpdates: false` on an entry's `EloquentModelChanges` when it does not display
+related data such as body images. Ordinary model saves still apply.
+
+## Gallery pages
+
+Use the companion strategy on entries with a stable `modificationPage()`:
+
+```php
+use App\Models\Post;
+use SkyRaptor\LaravelSitemapSpatieMedialibrary\ChangeStrategies\MediaChanges;
+
+public function changeStrategies(): array
+{
+    return [
+        new MediaChanges(Post::class, usesAny: fn (array $keys): bool => Post::query()
+            ->whereKey($keys)->where('featured', true)->exists()),
+    ];
+}
 ```
 
-### Publishing the Views
+Omit `usesAny` to refresh on every media/owner change of that class.
 
-```bash
-php artisan vendor:publish --tag="laravel-sitemap-spatie-medialibrary-views"
+## Records embedding shared media
+
+Implement core's `SkyRaptor\LaravelSitemap\Contracts\RelatedModelUsageIndex`.
+`recordsShowing(string $owner, array $keys): array` returns
+`[Post::class => [$postKey, ...]]` for records showing files of the changed owners.
+Register the implementation in your service provider:
+
+```php
+$this->app->tag([PostMediaIndex::class], \SkyRaptor\LaravelSitemap\Contracts\RelatedModelUsageIndex::class);
 ```
 
-### Publishing the Translations
+Those records are treated as updated, respecting `relatedUpdates: false`.
+Without an index, no usage lookup runs. Owner edits and deletions also refresh records
+and pages showing their media, without recording the owner's ordinary save twice.
+Filament Media Library integrations must target this companion and these generic core APIs;
+older integrations using core's removed media classes require migration.
 
-```bash
-php artisan vendor:publish --tag="laravel-sitemap-spatie-medialibrary-lang"
+## Manual notifications
+
+Bulk/muted operations and external file changes require explicit notifications:
+
+```php
+use SkyRaptor\LaravelSitemapSpatieMedialibrary\Facades\LaravelSitemapSpatieMedialibrary as SitemapMedia;
+
+SitemapMedia::ownerMediaChanged(Post::class, [$postId]);
+SitemapMedia::mediaChanged($postId); // Requires exactly one configured owner.
 ```
 
-### Publishing the Public Assets
+These calls route changes immediately. After a transactional media write, call them only
+after commit, or register them with the connection's `afterCommit()` callback.
+Core also provides `LaravelSitemap::relatedChanged($ownerClass, $keys)` for non-Spatie sources.
 
-```bash
-php artisan vendor:publish --tag="laravel-sitemap-spatie-medialibrary-assets"
-```
+## Migration from core
 
-## Usage
-
-<!-- Add a basic usage example here. -->
-
-## Changelog
-
-Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed recently.
+- Move `laravel-sitemap.media_owner` to `laravel-sitemap-spatie-medialibrary.media_owner`.
+- Import `MediaChanges` from this package.
+- Replace core's `MediaUsageIndex` imports and tags with `RelatedModelUsageIndex`.
+- Rename `EloquentModelChanges(mediaUpdates: false)` to `relatedUpdates: false`.
+- Move `mediaChanged()`/`ownerMediaChanged()` calls from core's facade to the companion facade.
 
 ## Contributing
 
-Thank you for considering contributing to Laravel Sitemap Spatie Medialibrary! Please review our [contributing guide](.github/CONTRIBUTING.md) to get started.
-
-## Security Vulnerabilities
-
-Please review [our security policy](.github/SECURITY.md) on how to report security vulnerabilities.
-
-## Credits
-
-- [Patrick Henninger](https://github.com/skyraptor)
-- [All Contributors](../../contributors)
+See [the contributor guide](.github/CONTRIBUTING.md) for SQLite, MySQL and PostgreSQL tests.
 
 ## License
 
-Laravel Sitemap Spatie Medialibrary is licensed under [AGPL-3.0-only](LICENSE.md) with a
-[Library Integration Exception](COPYING.EXCEPTION). The exception permits
-independently written applications to use the package under their own license,
-including proprietary terms; the package and its covered modifications remain
-subject to the AGPL.
+Licensed under [AGPL-3.0-only](LICENSE.md) with a
+[Library Integration Exception](COPYING.EXCEPTION). The exception permits independently
+written applications to use the package under their own license, including proprietary terms;
+the package and its covered modifications remain subject to the AGPL.
