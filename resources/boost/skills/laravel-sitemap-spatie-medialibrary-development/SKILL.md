@@ -24,8 +24,8 @@ Use this skill when a Laravel application needs to integrate the Laravel Sitemap
 
 ### 2. Apply the package's public API
 
-- install with `composer require skyraptor/laravel-sitemap-spatie-medialibrary`
-- install/migrate core Laravel Sitemap and Spatie Media Library as documented by those packages
+- follow the README's installation instructions
+- set up Laravel Sitemap and Spatie Media Library as documented by those packages
 - publish config using `laravel-sitemap-spatie-medialibrary-config`; this is the only resource tag (also grouped under `laravel-sitemap-spatie-medialibrary`)
 - set `laravel-sitemap-spatie-medialibrary.media_owner` to the media owner model, list of owner models, or `null` to disable tracking
 - entries track owners with core's `EloquentModelChanges`; media events refresh only affected owner URLs unless `relatedUpdates: false`
@@ -38,8 +38,7 @@ Use this skill when a Laravel application needs to integrate the Laravel Sitemap
 
 Read before executing:
 
-- README.md: owner configuration, gallery strategies, usage-index and manual notification examples
-- upgrading from core: move `media_owner` to the companion config; replace `MediaUsageIndex` with `RelatedModelUsageIndex`, rename `mediaUpdates:` to `relatedUpdates:`, and move media facade calls to the companion
+- [README.md](../../../../README.md): installation, owner configuration, gallery strategies, usage-index and manual notification examples
 
 ## Examples
 
@@ -49,4 +48,3 @@ Read before executing:
 
 - do not document package internals here; keep the skill focused on adoption in Laravel apps
 - do not assume recovery discovers unrecorded file changes or that storage and database writes are atomic
-- do not use old Filament companions targeting core's removed media APIs

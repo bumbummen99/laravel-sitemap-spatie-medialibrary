@@ -1,62 +1,63 @@
-# Laravel Sitemap Spatie Media Library
+<div align="center">
+    <h1>Laravel Sitemap Spatie Media Library</h1>
+</div>
 
-Spatie Media Library change tracking for `skyraptor/laravel-sitemap`.
-Requires PHP 8.3+, Laravel 12/13 and Spatie Media Library 11.21+.
+<p align="center">
+    <a href="https://packagist.org/packages/skyraptor/laravel-sitemap-spatie-medialibrary"><img src="https://img.shields.io/packagist/v/skyraptor/laravel-sitemap-spatie-medialibrary.svg?style=flat-square" alt="Packagist"></a>
+    <a href="https://packagist.org/packages/skyraptor/laravel-sitemap-spatie-medialibrary"><img src="https://img.shields.io/packagist/php-v/skyraptor/laravel-sitemap-spatie-medialibrary.svg?style=flat-square" alt="PHP from Packagist"></a>
+    <a href="https://packagist.org/packages/skyraptor/laravel-sitemap-spatie-medialibrary"><img src="https://badge.laravel.cloud/badge/skyraptor/laravel-sitemap-spatie-medialibrary?style=flat" alt="Laravel versions"></a>
+    <a href="https://github.com/bumbummen99/laravel-sitemap-spatie-medialibrary/actions"><img src="https://img.shields.io/github/actions/workflow/status/bumbummen99/laravel-sitemap-spatie-medialibrary/tests.yml?branch=master&label=Tests&style=flat-square" alt="GitHub Workflow Status (master)"></a>
+    <a href="https://packagist.org/packages/skyraptor/laravel-sitemap-spatie-medialibrary"><img src="https://img.shields.io/packagist/dt/skyraptor/laravel-sitemap-spatie-medialibrary.svg?style=flat-square" alt="Total Downloads"></a>
+</p>
+
+Connects [Spatie Media Library](https://github.com/spatie/laravel-medialibrary) to [Laravel Sitemap](https://github.com/bumbummen99/laravel-sitemap), so sitemap entries stay up to date when their media changes.
 
 ## Installation
 
+Once a release is available on Packagist, you can install the package via Composer:
+
 ```bash
 composer require skyraptor/laravel-sitemap-spatie-medialibrary
-php artisan vendor:publish --tag=laravel-sitemap-spatie-medialibrary-config
 ```
 
-The provider is auto-discovered. This package adds no migrations, routes, views or commands.
-Install and migrate Laravel Sitemap and Spatie Media Library according to their own guides.
+<details>
+<summary>Installing the development branch</summary>
 
-During extraction development this package requires core's `dev-feat/spatie-settings-companion`
-branch. Applications must configure the core VCS repository in their own root Composer manifest
-if that branch is not available on Packagist; dependency repositories are not inherited:
-
-```json
-{
-    "repositories": [
-        {"type": "vcs", "url": "https://github.com/bumbummen99/laravel-sitemap"}
-    ],
-    "require": {
-        "skyraptor/laravel-sitemap": "dev-feat/spatie-settings-companion"
-    }
-}
+```bash
+composer config repositories.laravel-sitemap-spatie-medialibrary vcs https://github.com/bumbummen99/laravel-sitemap-spatie-medialibrary
+composer require skyraptor/laravel-sitemap-spatie-medialibrary:dev-master \
+    skyraptor/laravel-sitemap:dev-feat/spatie-settings-companion
 ```
 
-## Track owners
+</details>
 
-Set `media_owner` in `config/laravel-sitemap-spatie-medialibrary.php` to the model owning
-the media, a list of owner models, or `null` to disable automatic tracking:
+The package requires PHP 8.3+, Laravel 12 or 13, and Spatie Media Library 11.21 or newer in the 11.x series. Composer auto-discovers the service provider. Follow the Laravel Sitemap and Spatie Media Library setup guides for their database tables; this companion has no migrations of its own.
+
+### Publishing the Configuration File
+
+```bash
+php artisan vendor:publish --tag="laravel-sitemap-spatie-medialibrary-config"
+```
+
+## Usage
+
+### Tracking Media Owners
+
+Set `media_owner` in `config/laravel-sitemap-spatie-medialibrary.php` to the model class that owns the media or a list of owner classes. Leave it `null` to disable automatic tracking.
 
 ```php
 return [
-    'media_owner' => [App\Models\Post::class, App\Models\Project::class],
+    'media_owner' => App\Models\Post::class,
 ];
 ```
 
-Entries using core's `EloquentModelChanges([Post::class])` with the `updated` event
-re-render only the affected owner's URLs. The companion listens to media creates,
-updates, deletes, added files, completed conversions, responsive images, and owner updates
-and deletions. Moving media refreshes both old and new owners. Morph-map aliases and custom
-Spatie media models are supported.
+On keyed entries using Laravel Sitemap's `EloquentModelChanges([Post::class])`, media changes count as updates to the affected posts. Set `relatedUpdates: false` to ignore media changes without disabling ordinary model events.
 
-Committed keys are deduplicated using Laravel's deferred callbacks at the end of the request,
-Artisan command or queue attempt. Rolled-back changes are not recorded. This is best-effort
-post-commit tracking, not an atomic outbox: process failure before deferred work runs can lose
-a notification, and recovery cannot reconstruct changes never recorded. Sitemap tables and
-generation use Laravel's default database connection; filesystem writes are not transactional.
+Automatic notifications run after commit and are deferred, so rolled-back changes are ignored. Media writes and sitemap notifications are not atomic.
 
-Set `relatedUpdates: false` on an entry's `EloquentModelChanges` when it does not display
-related data such as body images. Ordinary model saves still apply.
+### Refreshing a Whole Entry
 
-## Gallery pages
-
-Use the companion strategy on entries with a stable `modificationPage()`:
+To refresh a gallery or another whole entry when its media changes, give the entry a stable `modificationPage()` and use `MediaChanges`:
 
 ```php
 use App\Models\Post;
@@ -64,62 +65,56 @@ use SkyRaptor\LaravelSitemapSpatieMedialibrary\ChangeStrategies\MediaChanges;
 
 public function changeStrategies(): array
 {
-    return [
-        new MediaChanges(Post::class, usesAny: fn (array $keys): bool => Post::query()
-            ->whereKey($keys)->where('featured', true)->exists()),
-    ];
+    return [new MediaChanges(Post::class)];
 }
 ```
 
-Omit `usesAny` to refresh on every media/owner change of that class.
+Pass a `usesAny` callback to limit refreshes to changes involving the owner keys the entry uses.
 
-## Records embedding shared media
+### Tracking Shared Media
 
-Implement core's `SkyRaptor\LaravelSitemap\Contracts\RelatedModelUsageIndex`.
-`recordsShowing(string $owner, array $keys): array` returns
-`[Post::class => [$postKey, ...]]` for records showing files of the changed owners.
-Register the implementation in your service provider:
+If other model records display an owner's media, implement Laravel Sitemap's `RelatedModelUsageIndex`. Return the affected record keys grouped by model class from `recordsShowing($owner, $keys)`, and tag the implementation in your service provider:
 
 ```php
-$this->app->tag([PostMediaIndex::class], \SkyRaptor\LaravelSitemap\Contracts\RelatedModelUsageIndex::class);
+use SkyRaptor\LaravelSitemap\Contracts\RelatedModelUsageIndex;
+
+$this->app->tag([PostMediaIndex::class], RelatedModelUsageIndex::class);
 ```
 
-Those records are treated as updated, respecting `relatedUpdates: false`.
-Without an index, no usage lookup runs. Owner edits and deletions also refresh records
-and pages showing their media, without recording the owner's ordinary save twice.
-Filament Media Library integrations must target this companion and these generic core APIs;
-older integrations using core's removed media classes require migration.
+### Manual Notifications
 
-## Manual notifications
-
-Bulk/muted operations and external file changes require explicit notifications:
+For changes that bypass model events, notify the companion explicitly after the write commits:
 
 ```php
+use App\Models\Post;
 use SkyRaptor\LaravelSitemapSpatieMedialibrary\Facades\LaravelSitemapSpatieMedialibrary as SitemapMedia;
 
 SitemapMedia::ownerMediaChanged(Post::class, [$postId]);
-SitemapMedia::mediaChanged($postId); // Requires exactly one configured owner.
 ```
 
-These calls route changes immediately. After a transactional media write, call them only
-after commit, or register them with the connection's `afterCommit()` callback.
-Core also provides `LaravelSitemap::relatedChanged($ownerClass, $keys)` for non-Spatie sources.
+When exactly one owner class is configured, `SitemapMedia::mediaChanged($postId)` is shorthand for notifying that owner.
 
-## Migration from core
+## Changelog
 
-- Move `laravel-sitemap.media_owner` to `laravel-sitemap-spatie-medialibrary.media_owner`.
-- Import `MediaChanges` from this package.
-- Replace core's `MediaUsageIndex` imports and tags with `RelatedModelUsageIndex`.
-- Rename `EloquentModelChanges(mediaUpdates: false)` to `relatedUpdates: false`.
-- Move `mediaChanged()`/`ownerMediaChanged()` calls from core's facade to the companion facade.
+Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed recently.
 
 ## Contributing
 
-See [the contributor guide](.github/CONTRIBUTING.md) for SQLite, MySQL and PostgreSQL tests.
+Thank you for considering contributing to Laravel Sitemap Spatie Media Library! Please review our [contributing guide](.github/CONTRIBUTING.md) to get started.
+
+## Security Vulnerabilities
+
+Please review [our security policy](.github/SECURITY.md) on how to report security vulnerabilities.
+
+## Credits
+
+- [Patrick Henninger](https://github.com/skyraptor)
+- [All Contributors](../../contributors)
 
 ## License
 
-Licensed under [AGPL-3.0-only](LICENSE.md) with a
-[Library Integration Exception](COPYING.EXCEPTION). The exception permits independently
-written applications to use the package under their own license, including proprietary terms;
-the package and its covered modifications remain subject to the AGPL.
+Laravel Sitemap Spatie Media Library is licensed under [AGPL-3.0-only](LICENSE.md) with a
+[Library Integration Exception](COPYING.EXCEPTION). The exception permits
+independently written applications to use the package under their own license,
+including proprietary terms; the package and its covered modifications remain
+subject to the AGPL.
