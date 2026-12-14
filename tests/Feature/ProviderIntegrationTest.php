@@ -8,6 +8,7 @@ use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 use LogicException;
 use SkyRaptor\LaravelSitemapSpatieMedialibrary\ChangeStrategies\MediaChanges;
+use SkyRaptor\LaravelSitemapSpatieMedialibrary\Facades\LaravelSitemapSpatieMedialibrary;
 use SkyRaptor\LaravelSitemapSpatieMedialibrary\LaravelSitemapSpatieMedialibraryServiceProvider;
 use SkyRaptor\LaravelSitemapSpatieMedialibrary\Support\MediaOwners;
 use SkyRaptor\LaravelSitemapSpatieMedialibrary\Support\SpatieMediaTracking;
@@ -28,12 +29,13 @@ class ProviderIntegrationTest extends TestCase
         $this->assertSame(config_path('laravel-sitemap-spatie-medialibrary.php'), $paths[$source]);
     }
 
-    public function test_legacy_config_fails_with_a_migration_instruction(): void
+    public function test_owners_lists_the_configured_media_owners(): void
     {
-        config(['laravel-sitemap.media_owner' => MediaPost::class]);
+        $this->assertSame([], LaravelSitemapSpatieMedialibrary::owners());
 
-        $this->expectExceptionMessage('Move laravel-sitemap.media_owner to laravel-sitemap-spatie-medialibrary.media_owner.');
-        (new LaravelSitemapSpatieMedialibraryServiceProvider(app()))->boot();
+        config(['laravel-sitemap-spatie-medialibrary.media_owner' => [MediaPost::class, MediaPost::class]]);
+
+        $this->assertSame([MediaPost::class], LaravelSitemapSpatieMedialibrary::owners());
     }
 
     public function test_invalid_owner_and_media_model_configuration_fail_explicitly(): void

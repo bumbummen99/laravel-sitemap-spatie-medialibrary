@@ -92,7 +92,7 @@ use SkyRaptor\LaravelSitemapSpatieMedialibrary\Facades\LaravelSitemapSpatieMedia
 SitemapMedia::ownerMediaChanged(Post::class, [$postId]);
 ```
 
-When exactly one owner class is configured, `SitemapMedia::mediaChanged($postId)` is shorthand for notifying that owner.
+When exactly one owner class is configured, `SitemapMedia::mediaChanged($postId)` is shorthand for notifying that owner. `SitemapMedia::owners()` lists the configured owner classes, e.g. for integrations that build on them.
 
 ## Changelog
 

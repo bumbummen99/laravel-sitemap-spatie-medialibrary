@@ -7,6 +7,7 @@ namespace SkyRaptor\LaravelSitemapSpatieMedialibrary\Facades;
 use Illuminate\Support\Facades\Facade;
 
 /**
+ * @method static list<class-string<\Illuminate\Database\Eloquent\Model>> owners()
  * @method static void mediaChanged(int|string $key)
  * @method static void ownerMediaChanged(class-string<\Illuminate\Database\Eloquent\Model> $owner, list<int|string> $keys)
  *

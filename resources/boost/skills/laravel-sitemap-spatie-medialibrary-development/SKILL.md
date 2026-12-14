@@ -31,7 +31,7 @@ Use this skill when a Laravel application needs to integrate the Laravel Sitemap
 - entries track owners with core's `EloquentModelChanges`; media events refresh only affected owner URLs unless `relatedUpdates: false`
 - gallery pages return `SkyRaptor\LaravelSitemapSpatieMedialibrary\ChangeStrategies\MediaChanges(Owner::class)` from `changeStrategies()`, optionally with `usesAny: fn (array $keys): bool`; they require `modificationPage()`
 - for records embedding shared files, implement and tag core's `SkyRaptor\LaravelSitemap\Contracts\RelatedModelUsageIndex`; `recordsShowing($owner, $keys)` returns `[Record::class => [$recordKey, ...]]`
-- manual notifications use `SkyRaptor\LaravelSitemapSpatieMedialibrary\Facades\LaravelSitemapSpatieMedialibrary::ownerMediaChanged($ownerClass, $keys)` or `mediaChanged($key)` with exactly one configured owner
+- manual notifications use `SkyRaptor\LaravelSitemapSpatieMedialibrary\Facades\LaravelSitemapSpatieMedialibrary::ownerMediaChanged($ownerClass, $keys)` or `mediaChanged($key)` with exactly one configured owner; `owners()` lists the configured owner classes
 - automatic events are deduplicated and deferred until after commit; rolled-back events are ignored, but filesystem operations and sitemap notifications are not atomic
 
 ## Rules, References, and Templates

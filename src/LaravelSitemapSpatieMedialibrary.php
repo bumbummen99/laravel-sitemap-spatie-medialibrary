@@ -12,6 +12,12 @@ class LaravelSitemapSpatieMedialibrary
 {
     public function __construct(private readonly LaravelSitemap $sitemap) {}
 
+    /** @return list<class-string<Model>> The configured media owner models. */
+    public function owners(): array
+    {
+        return MediaOwners::fromConfiguration()->owners;
+    }
+
     public function mediaChanged(int|string $key): void
     {
         $this->ownerMediaChanged(MediaOwners::fromConfiguration()->single(), [$key]);
