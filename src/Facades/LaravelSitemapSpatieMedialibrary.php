@@ -7,6 +7,9 @@ namespace SkyRaptor\LaravelSitemapSpatieMedialibrary\Facades;
 use Illuminate\Support\Facades\Facade;
 
 /**
+ * @method static void mediaChanged(int|string $key)
+ * @method static void ownerMediaChanged(class-string<\Illuminate\Database\Eloquent\Model> $owner, list<int|string> $keys)
+ *
  * @see \SkyRaptor\LaravelSitemapSpatieMedialibrary\LaravelSitemapSpatieMedialibrary
  */
 class LaravelSitemapSpatieMedialibrary extends Facade
